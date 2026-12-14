@@ -1,97 +1,215 @@
-# Recovering hidden heat flux from internal temperature
 
-**S Sivasree | M.Tech Thermal Science | National Institute of Technology Calicut**
+# Recovering Hidden Heat Flux
 
-An engineering portfolio extension of the Mathematical Methods for Thermal and Fluid Systems (ME6201E) mini-project. A controlled synthetic inverse heat conduction problem explores how thermal diffusion, ill-conditioning and measurement uncertainty affect the recovery of transient surface loading.
+### Inverse Heat Conduction | Computational Thermal Engineering
 
-![One noisy measurement record, unrestricted and Fourier-reduced reconstructions](matlab_figures/inversion.png)
+**S. Sivasree**  
+Mechanical & Computational Engineer  
+M.Tech Thermal Science — National Institute of Technology Calicut
 
-## Engineering question
+---
 
-Can an unknown time-dependent net heat flux be inferred from temperature at a single point inside a solid? The model is a 50 mm homogeneous slab, a sensor 8 mm below the hot face, an insulated rear surface and constant properties. All observations are simulated. This is neither a flight-data reconstruction nor an experimentally validated thermal protection system model.
+Can an unknown surface heat load be reconstructed using temperature measurements from a single sensor embedded inside a solid?
 
-## Key findings
+This project investigates that challenge through mathematical modelling, numerical computation, inverse methods and independent solver verification.
 
-| Method / check | Result |
-|---|---:|
-| Unrestricted minimum-norm inversion, clean data | 0.00875% relative flux error |
-| Unrestricted minimum-norm inversion, archived noisy record | 71.5058% |
-| Fourier-reduced inversion, J=8 (17 coefficients) | 0.2496% |
-| Second-difference Tikhonov, discrepancy-selected | 0.3156% |
-| Zeroth-order Tikhonov, discrepancy-selected | 1.2542% |
-| Independent finite-volume sensor-history max difference | 0.0001553 K |
-| Nonperiodic ramp: Fourier / second-difference Tikhonov | 11.8315% / 0.2393% |
+![Inverse heat flux reconstruction](matlab_figures/inversion.png)
 
-The errors refer to the specific synthetic tests, not general guarantees. The ramp is a matched-model representation stress test, and its affine shape favors the second-difference prior. The 200-trial Monte Carlo study finds the lowest mean among the tested Fourier sizes at J=10 for 0.25 K noise; the optimum changes with noise and waveform. The 360 × 900 forward matrix has numerical rank 360 and nullity 540. The nonzero singular value ratio is about 5300.
+## Key Results
 
-![Monte Carlo noise sensitivity](matlab_figures/monte_carlo.png)
+| Engineering metric | Result |
+| :--- | ---: |
+| Heat flux reconstruction error — J = 4 | 0.9645% |
+| Heat flux reconstruction error — J = 8 | 0.2496% |
+| Full temperature-field RMSE — J = 4 | 0.290 K |
+| Sampled thermal response peak delay | 454 s |
+| Unrestricted inversion error with noise | 71.51% |
+| Second-difference Tikhonov error | 0.3156% |
 
-## Method
+Results are specific to the stated synthetic case and noise realization.
 
-1. Derive a Neumann Green's function for transient one-dimensional conduction via eigenfunction expansion.
-2. Form a causal response matrix on unequal observation (5 s) and input (2 s) grids using integrated step-response differences. This handles partially elapsed flux bins.
-3. Reproduce the archived MATLAB Fourier-reduced QR solutions using the saved sensor record.
-4. Diagnose noise amplification via SVD and the minimum-norm solution.
-5. Compare basis truncation, zeroth-order Tikhonov and second-difference Tikhonov regularization.
-6. Verify the forward solution using an independent cell-centered finite-volume Crank–Nicolson solver; study repeated noise, a nonperiodic ramp, sensor depth and parameter mismatch.
+## 01 — Engineering Challenge
 
-## Reproduce the results
+Direct measurement of transient surface heat flux can be difficult in high-temperature engineering environments.
 
-Python 3.10+ is recommended. The extended numerical studies were executed in Python. The supplied MATLAB plotting run independently recalculates the baseline, SVD and minimum-norm solution; the other extended-study plots use the Python result CSVs. The exported MATLAB baseline and singular-value CSVs match the Python results to numerical roundoff.
+This study investigates whether internal temperature measurements can be used to estimate unknown surface heating.
+
+Potential application areas include:
+
+- Thermal protection systems
+- Aerospace thermal diagnostics
+- Industrial thermal monitoring
+- Transient heat transfer analysis
+- Inverse thermal instrumentation
+
+The computational model consists of a homogeneous, one-dimensional slab with an embedded temperature sensor and an insulated rear surface.
+
+## 02 — Scientific Visualization
+
+The project is accompanied by a cinematic scientific visualization developed using:
+
+- Manim
+- Actual MATLAB numerical results
+- AI-assisted narration
+- DaVinci Resolve
+
+The visualization communicates the physical problem, mathematical formulation, numerical reconstruction and thermal response.
+
+## 03 — Computational Methodology
+
+```mermaid
+flowchart TD
+    A[Physical heat conduction model] --> B[Separation of variables]
+    B --> C[Green's function formulation]
+    C --> D[Inverse integral equation]
+    D --> E[Response matrix discretization]
+    E --> F[Fourier reduced-basis representation]
+    F --> G[QR least-squares reconstruction]
+    G --> H[Numerical verification]
+    H --> I[Stability and uncertainty analysis]
+```
+
+The mathematical framework combines:
+
+- Transient heat conduction
+- Sturm-Liouville eigenfunction expansion
+- Green's functions
+- First-kind Volterra integral equations
+- Adjoint operator theory
+- Fourier basis approximation
+- QR decomposition
+- Singular value decomposition
+- Tikhonov regularization
+
+## 04 — Numerical Investigation
+
+### Thermal Response
+
+![Sensor temperature response](matlab_figures/sensor.png)
+
+The internal temperature response exhibits a delay relative to the applied surface heat flux because of transient heat diffusion.
+
+### Transient Temperature Field
+
+![Transient temperature field](matlab_figures/thermal_field.png)
+
+The reconstructed boundary heat flux is used to recover the temperature distribution throughout the slab.
+
+### Numerical Conditioning
+
+![Singular value spectrum](matlab_figures/spectrum.png)
+
+Thermal diffusion attenuates rapidly varying information, making unrestricted inverse reconstruction sensitive to measurement noise.
+
+The extended numerical investigation examines:
+
+- Singular value decay
+- Noise amplification
+- Fourier basis selection
+- Monte Carlo uncertainty analysis
+- Explicit Tikhonov regularization
+- Nonperiodic heat flux reconstruction
+- Independent finite-volume verification
+
+### Sensor Position Sensitivity
+
+![Sensor depth sensitivity](matlab_figures/sensor_depth.png)
+
+The investigation also considers the influence of sensor location on reconstruction reliability, connecting numerical stability to practical engineering instrumentation.
+
+## 05 — Verification and Reproducibility
+
+The original MATLAB baseline was independently reproduced using Python.
+
+The extended investigation includes an independent Crank-Nicolson finite-volume forward solver and repeated-noise sensitivity studies.
+
+| Verification activity | Status |
+| :--- | :--- |
+| Original MATLAB numerical reconstruction | Completed |
+| Independent Python reproduction | Completed |
+| Singular value analysis | Completed |
+| Monte Carlo noise investigation | Completed |
+| Tikhonov regularization study | Completed |
+| Independent finite-volume verification | Completed |
+| Experimental validation | Not performed |
+
+The original MATLAB implementation and numerical datasets are preserved.
+
+Extended numerical experiments were performed in Python, with scientific figures subsequently exported through MATLAB.
+
+### Repository Resources
+
+| Resource | Location |
+| :--- | :--- |
+| Mathematical report and documentation | [docs](docs/) |
+| MATLAB and Python source code | [src](src/) |
+| Original numerical datasets | [data](data/) |
+| Extended numerical results | [results](results/) |
+| Scientific figures | [matlab_figures](matlab_figures/) |
+| Independent verification | [verification](verification/) |
+
+### Running the MATLAB baseline
+
+From the repository root, execute:
+
+```matlab
+run('src/baseline.m')
+```
+
+To regenerate the scientific figures:
+
+```matlab
+generate_figures
+```
+
+### Python environment
 
 ```bash
-python -m venv .venv
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
 python -m pip install -r requirements.txt
-python src/analyze.py
 ```
 
-The analysis overwrites only `results/`. It checks all seven original flux errors and temperature RMSEs within 1e-7 of the archived CSV and the original J=4 flux vector within 1e-6 W/m². Numerical roundoff can vary by BLAS implementation. Monte Carlo uses NumPy seed 20261213; the archived MATLAB noise uses `rng(7,'twister')`. The data file is the archived original, not regenerated measurements. The 25-point second-difference regularization sweep uses dense augmented least squares and can take time on machines with slower linear algebra. On Linux/macOS limiting `OPENBLAS_NUM_THREADS` or `OMP_NUM_THREADS` may improve performance.
+Refer to the accompanying technical documentation and source files for the extended numerical workflow.
 
-To run the original baseline separately, open `src/baseline.m` in MATLAB R2016b or later and run it. It writes to `src/reentry_results/`, leaving the archived data unchanged. It requires base MATLAB only. To reproduce the MATLAB figures, run `generate_figures.m` at repository root (MATLAB R2020a or later, base MATLAB). The supplied exports are preserved in `matlab_figures/` including PNG, PDF and FIG files. To rebuild the report with a LaTeX distribution, run `pdflatex report.tex` twice in `docs/`. To rebuild the slides, install `pptxgenjs` via `npm install` in the repository root, then run `node docs/build_deck.js`.
+## 06 — Assumptions and Limitations
 
-## Repository layout
+- One-dimensional homogeneous slab.
+- Constant thermophysical properties.
+- Perfectly insulated rear boundary.
+- Synthetic temperature observations.
+- Net conducted heat flux rather than incident aerodynamic heating.
+- No ablation or coupled radiation model.
+- Fourier reconstruction is sensitive to the chosen basis and heat flux profile.
 
-```text
-src/baseline.m              Original MATLAB implementation
-src/analyze.py              Executed Python reproduction and extended studies
-data/                       Archived MAT file and CSV exports
-results/summary.json        Machine-readable headline results
-results/*.csv               Full numerical sweeps and reconstruction data
-results/*.png               Regenerated, publication-style plots
-generate_figures.m          MATLAB plotting and baseline check
-matlab_figures/             User-run MATLAB exports and checks
-docs/report.pdf             Revised technical note with diagnostic appendix
-docs/report.tex             Editable LaTeX report source
-docs/linkedin_portfolio.pptx  Editable presentation, with speaker notes
-docs/linkedin_portfolio.pdf   PDF carousel version
-docs/video_storyboard.md      Narration and timing guide
-docs/linkedin_post.md         Suggested LinkedIn copy
-```
+This project represents a controlled computational engineering investigation, not an experimentally validated spacecraft re-entry simulation or a novel inverse algorithm.
 
-## Technical scope and limitations
+The portfolio extension includes AI-assisted analysis and code development.
 
-- Linear 1-D conduction with constant illustrative material properties and an insulated rear boundary.
-- The recovered quantity is **net inward conductive flux**, not total aerodynamic heating.
-- All data are synthetic; independent numerical discretization verifies implementation, not material physics.
-- The Fourier basis favors periodic-compatible inputs; a single smooth-pulse error is not an accuracy guarantee.
-- Tikhonov parameters are selected from finite grids using the discrepancy target, with fixed experiment-specific nondimensionalization. They are not transferable defaults.
-- The finite-volume study refines space and time together, not separate order verification. Inversion-grid and mode convergence, abrupt pulses, real sensors and physical validation remain future work.
-- No claim of a new inverse algorithm or peer-reviewed publication is made.
+## 07 — Engineering Competencies
 
-## References and provenance
+| Domain | Demonstrated capabilities |
+| :--- | :--- |
+| Thermal Engineering | Transient conduction and thermal diagnostics |
+| Applied Mathematics | Eigenfunctions, integral operators and inverse problems |
+| Numerical Methods | QR, SVD and regularization |
+| Computational Engineering | Finite-volume methods and solver verification |
+| Scientific Computing | MATLAB and Python |
+| Engineering Communication | Technical documentation and scientific visualization |
 
-- Carslaw & Jaeger, *Conduction of Heat in Solids*, 2nd ed., Oxford, 1959.
-- Beck, Blackwell & St. Clair, *Inverse Heat Conduction: Ill-Posed Problems*, Wiley, 1985.
-- Hansen, *Discrete Inverse Problems: Insight and Algorithms*, SIAM, 2010.
-- Kumar & Mahulikar, *Applied Thermal Engineering* 103 (2016), 344–355, [DOI](https://doi.org/10.1016/j.applthermaleng.2016.04.100). Retained from the original assignment as application motivation; full article not re-audited here.
+## 08 — About the Engineer
 
-This is a revision of the student's original course project. AI-assisted peer review, code development, analysis and presentation drafting were used in the extension. All headline values in the revised note come from the executed script, not from a hypothetical result. Review and understand the implementation before presenting it. The original graded report and private review are intentionally omitted. No open-source license has been selected; choose one only after confirming permission to publish the course materials.
+**S. Sivasree**
 
-The optional GitHub Actions workflow reruns the analysis and uploads the generated results. It has been prepared but has not been run on GitHub. `requirements-tested.txt` records the numerical-library versions used for this package.
+Mechanical & Computational Engineer  
+M.Tech Thermal Science  
+Department of Mechanical Engineering  
+National Institute of Technology Calicut
 
-## Release audit (14 December 2026)
+My engineering interests span mechanical design, product development, thermal-fluid sciences, CFD and scientific computing.
 
-[Independent verification](verification/VERIFICATION.md) confirms the six supplied video metrics, including J=4 full-field RMSE 0.289783 K (distinct from noisy sensor RMSE 0.459614 K) and the sampled peak delay of 454 s. Run `python verification/verify_baseline.py` after installing requirements. The archived extended data are in `results/`; duplicate Python PNGs are generated only when `src/analyze.py` is run. The supplemental standalone plots are in `figures/`. The optional prior CI workflow is staged inactive in `docs/optional_ci/reproduce.yml`; move it to `.github/workflows/` only after reviewing it. The final cinematic video is not included. Private academic material, AI review PDF and draft posts are excluded. Check publication rights and select a license before uploading.
+I am interested in engineering collaborations and freelance opportunities involving mechanical design, CAD modelling, fabrication-oriented product development and computational analysis.
+
+[View my engineering portfolio](https://github.com/Sivasree107)
+
+---
+
+*Engineering through design, physics and computation.*
