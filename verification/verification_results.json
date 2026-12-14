@@ -1,0 +1,81 @@
+{
+  "baseline": [
+    {
+      "J": 1,
+      "coefficients": 3,
+      "flux_error_percent": 12.095018643372628,
+      "sensor_RMSE_K": 10.896713747849121
+    },
+    {
+      "J": 2,
+      "coefficients": 5,
+      "flux_error_percent": 3.9096878251076883,
+      "sensor_RMSE_K": 2.6072546080613592
+    },
+    {
+      "J": 3,
+      "coefficients": 7,
+      "flux_error_percent": 1.7659953158277226,
+      "sensor_RMSE_K": 0.9166700374584575
+    },
+    {
+      "J": 4,
+      "coefficients": 9,
+      "flux_error_percent": 0.9645235935117136,
+      "sensor_RMSE_K": 0.45961359444748706
+    },
+    {
+      "J": 6,
+      "coefficients": 13,
+      "flux_error_percent": 0.3961323216198843,
+      "sensor_RMSE_K": 0.27611599773022183
+    },
+    {
+      "J": 8,
+      "coefficients": 17,
+      "flux_error_percent": 0.24960461957079239,
+      "sensor_RMSE_K": 0.25086305525598723
+    },
+    {
+      "J": 12,
+      "coefficients": 25,
+      "flux_error_percent": 0.3202735965594589,
+      "sensor_RMSE_K": 0.24396951811918297
+    }
+  ],
+  "J4_csv_flux_error_percent": 0.9645235935117094,
+  "J4_coefficient_count_archived": 9,
+  "field_shape": [
+    81,
+    901
+  ],
+  "field_RMSE_K": 0.28978279004318147,
+  "field_recomputed_RMSE_K": 0.28978279004318375,
+  "field_max_abs_error_K": 2.4314504262835044,
+  "field_reference_reproduction_max_K": 2.1600499167107046e-12,
+  "field_reconstructed_reproduction_max_K": 1.4779288903810084e-12,
+  "sensor_RMSE_noisy_K": 0.4596135944474926,
+  "sensor_RMSE_clean_K": 0.39075039714983134,
+  "sampled_flux_peak_s": 601.0,
+  "sampled_flux_peak_W_m2": 32124.866220336036,
+  "analytic_flux_peak_s": 600.0,
+  "clean_sensor_peak_s": 1055.0,
+  "clean_sensor_peak_K": 716.4136107629763,
+  "clean_sensor_final_K": 625.9608211291163,
+  "sampled_peak_delay_s": 454.0,
+  "analytic_peak_delay_s": 455.0,
+  "A_shape": [
+    360,
+    900
+  ],
+  "rank": 360,
+  "nullity": 540,
+  "nonzero_spectrum_ratio": 5299.890773413066,
+  "minimum_norm_clean_percent": 0.00875414336947952,
+  "minimum_norm_noisy_percent": 71.50579652254761,
+  "noise_sample_SD_K": 0.25392023256535057,
+  "noise_population_SD_K": 0.2535673203273036,
+  "energy_J_m2": 25091919.642974265,
+  "baseline_CSV_checks": "passed",
+  "field_reconstruction_checks": "passed"
+}

@@ -1,0 +1,1 @@
+{"name":"ihcp-portfolio","private":true,"scripts":{"slides":"node docs/build_deck.js"},"dependencies":{"pptxgenjs":"4.0.0"}}

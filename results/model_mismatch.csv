@@ -1,0 +1,7 @@
+parameter,assumed_value,clean_flux_error_pct
+sensor_depth_mm,7.5,2.3414471330415854
+sensor_depth_mm,8.0,0.20500473360436888
+sensor_depth_mm,8.5,2.3936006006813466
+conductivity_W_mK,1.4249999999999998,1.8466573199184657
+conductivity_W_mK,1.5,0.20500473360436888
+conductivity_W_mK,1.5750000000000002,1.7941745701070622

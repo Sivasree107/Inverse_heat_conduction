@@ -1,0 +1,30 @@
+{
+  "A_shape": [
+    360,
+    900
+  ],
+  "rank": 360,
+  "condition_nonzero": 5299.890773414048,
+  "minnorm_clean_pct": 0.008754143368117126,
+  "minnorm_noisy_pct": 71.50579652248537,
+  "J4_pct": 0.96452359351171,
+  "J8_pct": 0.24960461957080005,
+  "J12_pct": 0.32027359655942983,
+  "independent_FV_J8_pct": 0.24960709470532547,
+  "tikhonov_zero_lambda": 0.012589254117941687,
+  "tikhonov_zero_pct": 1.2542026052004331,
+  "tikhonov_zero_rmse_K": 0.24725290174320866,
+  "tikhonov_lambda": 10.0,
+  "tikhonov_pct": 0.3155593899535341,
+  "tikhonov_rmse_K": 0.24642601102273468,
+  "ramp_fourier_pct": 11.83146296688117,
+  "ramp_tikhonov_pct": 0.23931158844848147,
+  "fv_max_diff_K": 0.0001552879976713939,
+  "fv_rmse_K": 9.302372860826433e-05,
+  "peak_sensor_K": 716.4136107629763,
+  "peak_sensor_s": 1055.0,
+  "peak_surface_K": 819.8493046448514,
+  "energy_J_m2": 25091919.64285714,
+  "noise_SD_sample_K": 0.25392023256535057,
+  "temperature_field_max_difference_K": 2.4314504262833907
+}

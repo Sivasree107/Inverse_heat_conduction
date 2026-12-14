@@ -1,0 +1,26 @@
+name: Reproduce numerical results
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/**'
+      - 'data/**'
+      - 'requirements*.txt'
+      - '.github/workflows/reproduce.yml'
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    env:
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-tested.txt
+      - run: python src/analyze.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: numerical-results
+          path: results/

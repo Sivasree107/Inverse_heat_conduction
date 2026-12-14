@@ -1,0 +1,182 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,top=23mm,bottom=22mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,hyperref,fancyhdr,microtype,tabularx,tikz}
+\definecolor{navy}{HTML}{173B56}\definecolor{teal}{HTML}{087E83}\definecolor{muted}{HTML}{536677}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
+\pagestyle{fancy}\fancyhf{}\lhead{\small\color{muted} COMPUTATIONAL THERMAL SCIENCE / IHCP}\rhead{\small\color{muted} TECHNICAL NOTE 03}\cfoot{\small\thepage}\setlength{\headheight}{15pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setcounter{secnumdepth}{2}
+\newcommand{\fig}[2]{\begin{center}\includegraphics[width=.94\linewidth,height=80mm,keepaspectratio]{../matlab_figures/#1.pdf}\\[-1mm]{\small\color{muted}#2}\end{center}}
+\newcommand{\q}{q''}\newcommand{\R}{\mathbb R}
+\begin{document}
+\thispagestyle{empty}
+{\color{teal}\large ENGINEERING PORTFOLIO \hfill DECEMBER 2026 / REV. 3}\par\vspace{14mm}
+{\color{navy}\Huge\bfseries Recovering hidden heat flux\\[3mm] from internal temperature}\par\vspace{5mm}
+{\Large Ill-posed inverse heat conduction, regularization and numerical verification}\par\vspace{5mm}
+{\large S Sivasree}\par M.Tech Thermal Science, National Institute of Technology Calicut\\Independent portfolio extension of Mathematical Methods (ME6201E)
+\vspace{7mm}
+\fig{inversion}{One synthetic temperature record, three flux curves. The unconstrained minimum-norm solution amplifies measurement noise; a reduced Fourier basis suppresses it.}
+\begin{center}\begin{tabular}{ccc}
+{\color{navy}\LARGE\bfseries 71.51\%}&{\color{teal}\LARGE\bfseries 0.25\%}&{\color{navy}\LARGE\bfseries 200}\\
+Minimum-norm error&Fourier $J=8$ error&Noise trials per setting\\
+\end{tabular}\end{center}
+\vfill
+{\small\textbf{Scope.} Synthetic, one-dimensional, constant-property conduction in a slab. Numerical verification only; not a flight-data reconstruction, a validated heatshield design or a novel inverse algorithm. This revision uses AI-assisted analysis and code development; the author should review the implementation and results before public release.}
+\newpage
+\section{Problem definition and baseline}
+The direct heat conduction problem predicts internal temperature from a known boundary heat flux. The inverse problem estimates that unknown boundary input from a sparse temperature record. This distinction motivates a controlled re-entry-inspired example, not a representation of a specific vehicle or thermal protection material.
+
+\begin{center}\begin{tikzpicture}[scale=.9]
+\fill[teal!12] (0,0) rectangle (8,2.0);\draw[navy,thick] (0,0) rectangle (8,2.0);
+\foreach \y in {.4,1,1.6}{\draw[->,very thick,orange!85!black] (-1.4,\y)--(-.05,\y);}
+\node[align=center] at (-1.0,2.6){Unknown\\$q''(t)$};\draw[very thick,navy] (8,0)--(8,2);\foreach \y in {0,.2,...,1.8}{\draw[navy] (8,\y)--(8.3,\y+.2);}
+\fill[teal] (1.28,1) circle (.09);\draw[teal,dashed] (1.28,1)--(1.28,-.5);\node[teal,below] at (1.28,-.5){$x_s=8$ mm};\node at (4,1.45){Homogeneous slab};\node[above] at (8,2){Insulated};\draw[<->] (0,-1.1)--node[below]{$L=50$ mm}(8,-1.1);\node[below] at (0,0){$x=0$};\node[below] at (8,0){$x=L$};
+\end{tikzpicture}\end{center}
+Let $\theta=T-T_0$, $\alpha=k/(\rho c_p)$. With no internal source and constant properties,
+\begin{align}
+\theta_t&=\alpha\theta_{xx},\quad 0<x<L,\quad 0<t\le t_f,\\
+\theta(x,0)&=0,\quad -k\theta_x(0,t)=\q(t),\quad \theta_x(L,t)=0,\\
+d_m&=T_{\rm obs}(\tau_m)-T_0=\theta(x_s,\tau_m)+\epsilon_m.
+\end{align}
+Here positive $\q$ is net inward conductive flux. Observation errors are independent zero-mean Gaussian samples in this synthetic model. The properties are illustrative rather than assigned to a named heatshield material.
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}lXlX@{}}\toprule
+Quantity&Value&Quantity&Value\\\midrule
+$L$, $x_s$&50, 8 mm&$k$&1.5 W/(m K)\\
+$\rho$&1800 kg/m$^3$&$c_p$&900 J/(kg K)\\
+$\alpha$&$9.2593\times10^{-7}$ m$^2$/s&$T_0$&300 K\\
+$t_f$&1800 s&$q_p$&32.125 kW/m$^2$\\
+$\Delta t_{\rm obs}$&5 s&$\Delta t_{\rm inv}$&2 s\\
+Forward step/modes&0.5 s / 600&Inverse modes&200\\
+Noise SD&0.25 K&MATLAB seed&7 (twister)\\\bottomrule
+\end{tabularx}\end{center}
+The archived MATLAB source defines $u=t/t_f$ and
+\begin{equation}\q_\star(t)=q_p\frac{729}{16}u^2(1-u)^4.\end{equation}
+Differentiation gives the analytical peak at $t_f/3=600$ s. The integral is $q_p t_f(729/16)/105=25.092$ MJ/m$^2$. The peak and duration are deliberately synthetic; no reference flight heating history is reused.
+\newpage
+\section{Green's-function formulation}
+The mathematical structure follows the original assignment and standard conduction and inverse-problem texts \cite{carslaw,beck,hansen}. For homogeneous Neumann conditions, separation of variables leads to
+\begin{align}
+X''+\mu X&=0,\quad X'(0)=X'(L)=0,\\
+X_0&=1,\quad \mu_0=0,\quad X_n=\cos(n\pi x/L),\quad \mu_n=(n\pi/L)^2.
+\end{align}
+Multiplication by $X$ and integration gives $\mu\int X^2 dx=\int(X')^2 dx\ge0$, excluding negative eigenvalues. The squared norms are $N_0=L$, $N_n=L/2$ for $n\ge1$. The Neumann heat kernel is
+\begin{equation}G(x,t;\xi,s)=\frac1L+\frac2L\sum_{n=1}^\infty X_n(x)X_n(\xi)e^{-\beta_n(t-s)},\quad \beta_n=\alpha\mu_n.\end{equation}
+Projection of the forced boundary problem onto $X_n$, followed by integration by parts, yields
+\begin{equation}N_n\dot a_n+\beta_nN_na_n=\frac{\alpha}{k}X_n(0)\q(t),\quad a_n(0)=0.\end{equation}
+Consequently the temperature rise has the causal convolution form
+\begin{align}
+\theta(x,t)&=\int_0^t K_x(t-s)\q(s)\,ds,\\
+K_x(v)&=\frac{1}{\rho c_pL}\left[1+2\sum_{n=1}^\infty\cos(n\pi x/L)e^{-\beta_n v}\right],\quad v>0.
+\end{align}
+The zero mode is essential: integrating the PDE through the slab gives the exact global energy balance
+\begin{equation}\rho c_p L\,\overline{\theta}(t)=\int_0^t\q(s)\,ds.\end{equation}
+For the prescribed pulse, the final mean rise is 309.777 K. The insulated rear face retains all injected energy in the modeled solid.
+\fig{thermal_field}{Archived reference field, temperature versus depth and time. Dashed line: sensor depth. This is a one-dimensional conduction field, not an external-flow CFD contour.}
+\newpage
+\section{Corrected operator and discretization}
+\subsection{Existence, uniqueness and stability}
+The mapping $\mathcal K:L^2(0,t_f)\to L^2(0,t_f)$ is a first-kind Volterra convolution operator; extending the kernel by zero for $s>t$ also writes it as a first-kind Fredholm integral equation on a fixed square. Its adjoint is
+\begin{equation}(\mathcal K^* z)(s)=\int_s^{t_f}K_{x_s}(t-s)z(t)\,dt.\end{equation}
+This follows by exchanging integration order under the $L^2$ inner product. For an interior sensor, the exact heat kernel at positive spatial separation tends to zero as elapsed time tends to zero (Gaussian heat-kernel behavior) and is bounded on the finite interval. The extended kernel is square-integrable; the operator is Hilbert--Schmidt and compact. The Titchmarsh convolution theorem implies injectivity on the finite causal interval because the positive heat kernel has support starting at zero. Time reversal gives the corresponding adjoint injectivity. Thus the range is dense, but it is not closed: a bounded inverse on the infinite-dimensional range would make the identity compact. Exact compatible data have a unique solution, whereas perturbed data need not belong to the range and the inverse is unstable. The first-kind compatibility condition $d\perp\ker\mathcal K^*$ is necessary but here vacuous, not an existence guarantee. The second-kind Fredholm alternative is not a stability theorem for this problem.
+\subsection{Asynchronous observation and flux grids}
+The original report assumed aligned grids in its matrix derivation. The archived MATLAB code already implements the correct asynchronous response. Let $e_j=j\Delta t_{\rm inv}$, $\tau_m=m\Delta t_{\rm obs}$ and let $q_j$ represent a constant flux on $(e_{j-1},e_j]$. Define the integrated response
+\begin{equation}S_x(u)=\frac{1}{\rho c_pL}\left[u_++2\sum_{n=1}^{N_g}\frac{\cos(n\pi x/L)}{\beta_n}(1-e^{-\beta_n u_+})\right],\qquad u_+=\max(u,0).\end{equation}
+Then the corrected matrix is
+\begin{equation}\boxed{A_{mj}=S_{x_s}(\tau_m-e_{j-1})-S_{x_s}(\tau_m-e_j)},\quad d=Aq+\epsilon.
+\end{equation}
+Equivalently integrate $K_{x_s}(\tau_m-s)$ from $e_{j-1}$ to $\min(e_j,\tau_m)$ when the upper limit exceeds the lower limit, and use zero otherwise. This includes the half-elapsed third bin at 5 s. The matrix is $360\times900$, not square Toeplitz; the matched-grid Toeplitz expression is a special case. Its computed numerical rank is 360 and its nullity is 540 at the stated SVD tolerance. Even noiseless sampled observations cannot identify arbitrary flux bins uniquely.
+
+The adjoint in the discretized least-squares objective is the transpose under Euclidean inner products. A separate adjoint PDE is not solved here; it would have a backward heat operator forced by the sensor residual and a zero terminal condition.
+\newpage
+\section{Baseline reproduction and instability}
+The flux is represented using a truncated Fourier series sampled at bin midpoints $t_j^*$:
+\begin{equation}q_j\approx c_0+\sum_{h=1}^J[a_h\cos(2\pi ht_j^*/t_f)+b_h\sin(2\pi ht_j^*/t_f)],\quad q=\Phi c.\end{equation}
+With $B=A\Phi\in\R^{360\times(2J+1)}$, minimize $\|Bc-d\|_2^2$. The normal equations $B^TBc=B^Td$ characterize the minimizer, but reduced QR ($B=QR$) avoids explicitly squaring the condition number: $\hat c=R^{-1}Q^Td$ via triangular solve. All seven archived MATLAB cases were independently reproduced in Python using the saved observations. The subsequent MATLAB rerun independently reconstructs the response matrix, QR solutions and SVD from archived observations. Its exported baseline metrics agree with the Python reproduction within numerical roundoff. The Python script asserts agreement within $10^{-7}$ percentage points and $10^{-7}$ K, and $10^{-6}$ W/m$^2$ for the archived $J=4$ vector.
+\begin{center}\small\begin{tabular}{rrrr}\toprule
+$J$&Coefficients&Temperature RMSE (K)&Flux error (\%)\\\midrule
+1&3&10.896714&12.095019\\2&5&2.607255&3.909688\\3&7&0.916670&1.765995\\4&9&0.459614&0.964524\\6&13&0.276116&0.396132\\8&17&0.250863&0.249605\\12&25&0.243970&0.320274\\\bottomrule\end{tabular}\end{center}
+Flux error $E_q=100\|\hat q-q_\star\|_2/\|q_\star\|_2$ is possible because the synthetic truth is known; RMSE is $\|A\hat q-d\|_2/\sqrt{M}$. They are not interchangeable.
+\fig{spectrum}{Computed full nonzero singular spectrum of the 360 by 900 response matrix.}
+The ratio $\sigma_1/\sigma_{360}=5299.89$ measures amplification across the nonzero spectrum (not invertibility of the rectangular matrix). In $A=U\Sigma V^T$, the minimum-norm inverse multiplies data coefficients by $1/\sigma_i$. On this record its error rises from 0.008754\% on clean data to 71.505797\% on noisy data. The low-frequency basis serves as an implicit regularizer; its single-record success is not general accuracy.
+\newpage
+\section{Noise and basis-size experiment}
+The experiment holds the archived clean sensor history fixed, generates 200 paired independent standard-normal noise vectors (NumPy seed 20261213), and scales each vector by the chosen noise SD. The same draws are reused across basis sizes and noise levels for fair paired comparisons. Noise levels are 0, 0.25 K, and 0.1, 0.5, 1, 2 and 5\% of the peak clean temperature rise (416.414 K). Eleven basis sizes are tested: 1, 2, 3, 4, 6, 8, 10, 12, 16, 20 and 30.
+\fig{monte_carlo}{Mean relative flux error and empirical 2.5--97.5 percentile bands for four selected noise levels. Bands describe trial variability, not confidence intervals for the mean.}
+\begin{center}\small\begin{tabular}{rrrrr}\toprule
+$J$&Clean error (\%)&Mean at 0.25 K (\%)&SD (\%)&95\% trial interval (\%)\\\midrule
+4&0.9631&0.9650&0.0055&0.956--0.976\\6&0.3940&0.4044&0.0108&0.389--0.427\\8&0.2050&0.2449&0.0195&0.213--0.284\\10&0.1226&0.2198&0.0323&0.167--0.280\\12&0.0803&0.2485&0.0440&0.177--0.346\\16&0.0410&0.3604&0.0587&0.266--0.479\\20&0.0243&0.5106&0.0770&0.382--0.679\\\bottomrule\end{tabular}\end{center}
+The clean error decreases with basis size; the noise component increases. At 0.25 K, $J=10$ has the lowest observed mean among the tested sizes, but the optimum is conditional on this pulse, model and noise. At 2.082 K the best tested mean occurs at $J=6$, and at 20.821 K at $J=3$. These are oracle comparisons using known truth, not a practical selection rule. The data-fit discrepancy provides a truth-independent diagnostic when noise is characterized. For example, $J=8$ fits the archived observations to 0.251 K RMSE, consistent with the stated 0.25 K noise scale.
+\newpage
+\section{Explicit regularization and stress test}
+Use dimensionless coordinates $z=q/q_p$, $y=d/T_r$, $\bar A=Aq_p/T_r$ with fixed reference scales $q_p=32125$ W/m$^2$ and $T_r=416.414$ K for this numerical case. The Tikhonov estimate solves
+\begin{equation}\min_z\|\bar A z-y\|_2^2+\lambda^2\|Dz\|_2^2.\end{equation}
+Compare $D=I$ with the unscaled second difference $(Dz)_j=z_j-2z_{j+1}+z_{j+2}$. The latter penalizes discrete curvature and does not impose periodic endpoint equality. Solve the augmented least-squares system $[\bar A;\lambda D]z\approx[y;0]$ using QR-based LAPACK least squares, or SVD filter factors for $D=I$. No explicit normal equations are formed. The second-order sweep uses 25 logarithmically spaced values from $10^{-5}$ to $10^3$; the zeroth-order sweep uses 81 from $10^{-7}$ to $10$. Choose the grid value nearest the discrepancy target $\sigma_T\sqrt M/T_r$, without minimizing true flux error. The reference scales are fixed for the experiment; $\lambda$ values are not transferable across discretizations or scalings.
+\fig{regularized}{Original pulse: Fourier and second-difference Tikhonov estimates.}
+\begin{center}\small\begin{tabular}{lrrr}\toprule
+Method&$\lambda$&RMSE (K)&Flux error (\%)\\\midrule
+Fourier $J=8$&--&0.2509&0.2496\\Tikhonov $D=I$&0.01259&0.2473&1.2542\\Tikhonov $D=D_2$&10&0.2464&0.3156\\\bottomrule\end{tabular}\end{center}
+The residual target is approximate, since the noise vector has random norm and residuals include model error. On this smooth pulse Fourier reduction performs slightly better than the selected second-difference solution. No method is uniformly superior. The parameter sweep and L-curve are exported; the L-curve corner was not used to choose $\lambda$.
+\newpage
+\section{Independent forward verification}
+A separate cell-centered finite-volume solver advances the same PDE using Crank--Nicolson. For uniform cell size $\Delta x$, define $r=\alpha\Delta t/\Delta x^2$, and $H$ as the dimensionless discrete diffusion matrix with off-diagonals 1 and diagonal entries $-2$ in the interior, $-1$ at insulated faces. Then
+\begin{equation}(I-rH/2)\theta^{n+1}=(I+rH/2)\theta^n+\frac{\Delta t(q^n+q^{n+1})}{2\rho c_p\Delta x}\,\mathbf e_1.\end{equation}
+The face flux enters the first control volume directly, with a zero rear flux; the sensor temperature is interpolated from cell centers. This discretization does not use the Green eigen-expansion. Refinement is simultaneous in space and time, so the comparison does not isolate spatial or temporal order.
+\fig{sensor}{Independent finite-volume temperature history overlays the archived Green-function baseline. The analytical flux peak at 600 s precedes the sensor peak at 1055 s; using the archived sampled flux peak at 601 s gives a 454 s delay.}
+\begin{center}\small\begin{tabular}{rrrr}\toprule
+Cells&Step (s)&RMSE versus archive (K)&Final mean rise (K)\\\midrule
+100&1&0.013160&309.776786\\200&0.5&0.003180&309.776786\\400&0.25&0.000688&309.776786\\800&0.125&0.000093&309.776786\\\bottomrule\end{tabular}\end{center}
+The finest sensor-history maximum difference is $1.553\times10^{-4}$ K, much smaller than the prescribed noise SD. Reconstructing from the finest FV sensor history plus the archived noise vector gives $E_q=0.249607\%$ at $J=8$. This is independent-discretization verification and reduces concern about using the same numerical kernel for data generation and inversion. It is not physical validation: both models share the same idealized PDE and boundary conditions.
+\newpage
+\section{Robustness beyond the original pulse}
+The Fourier basis forces periodic endpoint behavior. To test this assumption, a nonperiodic ramp $q_j\propto 0.15+0.85t_j^*/t_f$ is normalized to the same discrete energy as the original pulse. The ramp is generated with the inverse response matrix and the archived noise vector; this is a controlled representation stress test, not independent validation. The original $J=8$ basis and baseline $D_2$ parameter are reused without tuning.
+\fig{ramp}{Nonperiodic equal-energy ramp. Fourier endpoint mismatch produces large errors; second differences allow affine trends.}
+The resulting relative errors are 11.831\% for Fourier and 0.239\% for $D_2$ Tikhonov. The latter has a favorable affine prior for this test, so this does not establish superiority for abrupt or arbitrary pulses.
+\begin{center}\small\begin{tabular}{lrr}\toprule
+Assumed parameter&Value&Clean flux error (\%)\\\midrule
+Sensor depth&7.5 mm&2.341\\Sensor depth&8.0 mm&0.205\\Sensor depth&8.5 mm&2.394\\Conductivity&1.425 W/(m K)&1.847\\Conductivity&1.575 W/(m K)&1.794\\\bottomrule\end{tabular}\end{center}
+These model-mismatch tests hold the archived clean temperatures fixed and perturb one inverse-model parameter at a time. Conductivity changes diffusivity consistently, with density and heat capacity fixed. A 0.5 mm depth uncertainty is more consequential here than the baseline 0.25 K random noise. In a separate matched-model depth sweep at $J=8$ (200 draws per depth), mean error rises from 0.209\% at 2 mm to 1.975\% at 30 mm. This supports a sensor-design trade-off but does not optimize real instrumentation, which may have survivability, lag, or placement constraints.
+\newpage
+\section{Interpretation, limitations and reproducibility}
+\textbf{Surface energy balance.} The reconstructed quantity is net conductive flux, not aerodynamic heating. For an opaque gray surface with prescribed emissivity and effective radiative surroundings, and assuming no other losses,
+\begin{equation}q_{\rm abs}=q_{\rm net}+\varepsilon\sigma_{\rm SB}(T_s^4-T_{\rm sur}^4).\end{equation}
+Given $q_{\rm net}$, the conduction problem remains linear and the surface temperature can be recovered from the same forward operator. Nonlinearity enters if absorbed heating is parameterized directly in the boundary condition. The present study does not estimate radiative or aerodynamic heating experimentally. The source assignment used a study by Kumar and Mahulikar \cite{kumar} as motivation; their numerical accuracy is not compared with this different synthetic model.
+
+\textbf{Limitations.} Constant properties are assumed over a temperature range extending to about 820 K; no specific material, temperature dependence, ablation, pyrolysis, radiation coupling, or contact resistance is modeled. The original smooth pulse is favorable to Fourier truncation; its $J=4$ estimate has a small negative tail (roughly $-0.47$ kW/m$^2$), retained rather than clipped. Full time-window inversion is offline, not a real-time estimator. The ramp, parameter mismatch, and depth studies use idealized synthetic data. The simultaneous FV refinement checks discretization agreement but not independent measured physics. Separate kernel-mode and inversion-grid convergence, measured-data validation, and constrained real-time estimation remain future work.
+
+\textbf{Revision record.} The original MATLAB response matrix and pulse were correct. The mathematical description was corrected to unequal grids; compactness, injectivity and instability were separated from discrete nonuniqueness. Single-draw Fourier selection was replaced by repeated-noise analysis, and explicit regularization plus independent FV verification were added. Original artifacts remain unchanged. The peer review was AI-generated; numerical claims in this note are from the executed reproducible extension, not from the review alone.
+
+\textbf{Engineering outcome.} A successful inverse fit is not sufficient evidence of reliable recovered loading. This case study illustrates how physical modeling, linear algebra, numerical verification, regularization and uncertainty studies combine to make a defensible computational engineering workflow.
+
+\textbf{Reproduce.} Run \texttt{python src/analyze.py} from the repository after installing requirements. The original MATLAB script is preserved in \texttt{src/baseline.m}; the saved baseline data, CSVs, full spectrum, Monte Carlo summaries, regularization sweeps and plots are included. The extended experiments were executed in Python; the supplied MATLAB plotting run independently recalculated the baseline, SVD and minimum-norm inversion. The remaining extended-study figures use the archived Python numerical results. All figures in this revision are the MATLAB exports supplied by the author. Run \texttt{generate\_figures.m} from the repository root to regenerate them. The report is not a peer-reviewed publication.
+\begin{thebibliography}{9}\small
+\bibitem{carslaw} H. S. Carslaw and J. C. Jaeger, \textit{Conduction of Heat in Solids}, 2nd ed., Oxford University Press, 1959.
+\bibitem{beck} J. V. Beck, B. Blackwell and C. R. St. Clair Jr., \textit{Inverse Heat Conduction: Ill-Posed Problems}, Wiley, 1985.
+\bibitem{hansen} P. C. Hansen, \textit{Discrete Inverse Problems: Insight and Algorithms}, SIAM, 2010.
+\bibitem{kumar} S. Kumar and S. P. Mahulikar, ``Reconstruction of aero-thermal heating and thermal protection material response of a Reusable Launch Vehicle using inverse method,'' \textit{Applied Thermal Engineering}, 103, 344--355, 2016. DOI: \href{https://doi.org/10.1016/j.applthermaleng.2016.04.100}{10.1016/j.applthermaleng.2016.04.100}. Citation retained from original assignment; full paper not re-audited.
+\end{thebibliography}
+\clearpage
+\appendix
+\renewcommand{\fig}[2]{\begin{center}\includegraphics[width=.97\linewidth,height=88mm,keepaspectratio]{../matlab_figures/#1.pdf}\\[-1mm]{\small\color{muted}#2}\end{center}}
+\section{Baseline diagnostics from MATLAB}
+The following figures supplement the main text. The original $J=4$ reconstruction and residuals are retained, rather than replacing the original experiment with the later $J=8$ comparison. All figures in this appendix are supplied MATLAB exports.
+\fig{01_flux_reconstruction}{Prescribed synthetic pulse and $J=4$ reconstruction; lower panel shows the signed flux error.}
+\fig{02_sensor_temperature}{Sensor temperature and data residual for the $J=4$ baseline.}
+\clearpage
+\section{Temperature fields and reconstruction discrepancy}
+\fig{03_depth_time_contours}{Reference and reconstructed depth--time fields using a common temperature scale.}
+\fig{04_temperature_error}{Absolute temperature-field discrepancy for the archived $J=4$ reconstruction; this is a model-to-model comparison.}
+\clearpage
+\section{Basis selection and data coefficients}
+\fig{05_basis_comparison}{Single-realization basis-size study: data-fit RMSE and relative flux error. The Monte Carlo study in the main text is needed for broader conclusions.}
+\fig{picard_coefficients}{Magnitude of the data coefficients in the left singular-vector basis. The noisy coefficients approach the noise scale; the clean coefficients decay. Interpret alongside the singular spectrum in the main text.}
+\clearpage
+\section{Regularization diagnostics}
+\fig{lcurve}{Residual versus second-difference penalty across the parameter sweep. The indicated selection is based on the discrepancy criterion, not an L-curve corner.}
+\fig{regularization_sensitivity}{Relative flux error as a function of the scaled regularization parameter for the two penalties. True flux is available only because the test is synthetic.}
+\clearpage
+\section{Refinement and sensitivity}
+\fig{fv_convergence}{Joint refinement of the independent finite-volume solution relative to the archived Green-function sensor history.}
+\fig{sensor_depth}{Matched-model sensor-depth study with mean and standard deviation across noise trials.}
+\clearpage
+\section{Model-parameter mismatch}
+\fig{model_mismatch}{Flux reconstruction sensitivity when assumed sensor depth or conductivity is perturbed while the clean observation record remains fixed.}
+\end{document}
