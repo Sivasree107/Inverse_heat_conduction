@@ -46,14 +46,12 @@ The computational model consists of a homogeneous, one-dimensional slab with an 
 
 ## 02 — Scientific Visualization
 
-The project is accompanied by a cinematic scientific visualization developed using:
 
-- Manim
-- Actual MATLAB numerical results
-- AI-assisted narration
-- DaVinci Resolve
+### Watch the Scientific Showcase
 
-The visualization communicates the physical problem, mathematical formulation, numerical reconstruction and thermal response.
+[**Watch / Download the Project Video**](https://github.com/Sivasree107/Inverse_heat_conduction/releases/latest)
+
+A cinematic scientific visualization of transient heat conduction, inverse reconstruction and numerical analysis, developed using Manim, MATLAB numerical results, AI narration and DaVinci Resolve.
 
 ## 03 — Computational Methodology
 
